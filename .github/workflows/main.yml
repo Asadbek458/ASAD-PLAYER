@@ -1,0 +1,47 @@
+
+name: Build ASAD PLAYER APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download project
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Extract project
+        run: |
+          ZIP_FILE=$(find . -name '*.zip' | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            mkdir -p project
+            unzip -q "$ZIP_FILE" -d project
+          fi
+
+      - name: Build APK
+        run: |
+          PROJECT_DIR=$(find . -name settings.gradle.kts -not -path './.git/*' -printf '%h\n' | head -n 1)
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
+
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ASAD-PLAYER-APK
+          path: '**/build/outputs/apk/debug/*.apk'
